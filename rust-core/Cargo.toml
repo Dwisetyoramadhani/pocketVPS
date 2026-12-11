@@ -1,0 +1,60 @@
+[package]
+name = "panel_core"
+version = "0.2.0"
+edition = "2021"
+description = "PocketVPS v2: Multi-Site Virtual Host, Reverse Proxy, Built-in Web Hosting Panel & Cloudflare Tunnel Supervisor for Android (non-root)"
+
+[[bin]]
+name = "panel_core"
+path = "src/main.rs"
+
+[dependencies]
+# Async Runtime
+tokio = { version = "1", features = [
+    "rt-multi-thread",
+    "macros",
+    "net",
+    "process",
+    "sync",
+    "time",
+    "fs",
+    "io-util",
+    "signal",
+] }
+
+# Web Framework, Reverse Proxy & Middleware
+axum = { version = "0.7", features = ["ws", "json", "multipart"] }
+tower-http = { version = "0.6", features = [
+    "trace",
+    "compression-gzip",
+    "compression-br",
+    "compression-deflate",
+    "cors",
+] }
+hyper = { version = "1", features = ["http1", "client"] }
+hyper-util = { version = "0.1", features = ["client", "client-legacy", "http1", "tokio"] }
+futures-util = "0.3"
+mime_guess = "2"
+
+# Archive (ZIP deploy) & Security (Pure Rust, Android NDK friendly)
+zip = { version = "2", default-features = false, features = ["deflate"] }
+sha2 = "0.10"
+rand = "0.8"
+
+# Serialization & CLI
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+clap = { version = "4", features = ["derive"] }
+
+# System Monitoring & Logging
+sysinfo = { version = "0.31", default-features = false, features = ["system"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[profile.release]
+opt-level = "z"       # Optimasi ukuran binary seminimal mungkin
+lto = true            # Link-Time Optimization penuh
+codegen-units = 1     # Maksimalisasi optimasi cross-module
+panic = "abort"       # Hapus overhead unwinding stack
+strip = true          # Buang debug symbols untuk memperkecil ukuran APK

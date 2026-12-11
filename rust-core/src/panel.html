@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PocketVPS — Web Hosting Panel</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0f17;
+      --surface: #131b29;
+      --surface2: #1a2538;
+      --border: #25344d;
+      --text: #e5ecf6;
+      --muted: #93a4bd;
+      --emerald: #10b981;
+      --cyan: #38bdf8;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --term: #070a0f;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    button, input, select, textarea {
+      font: inherit;
+      color: inherit;
+    }
+    .hidden { display: none !important; }
+
+    /* Auth Screen */
+    .auth-wrap {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: radial-gradient(circle at top, #16243a, var(--bg) 60%);
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .brand-dot {
+      width: 12px; height: 12px; border-radius: 50%;
+      background: var(--emerald); box-shadow: 0 0 12px var(--emerald);
+    }
+    .muted { color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+    /* Layout */
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(11, 15, 23, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex; flex-wrap: wrap; gap: 12px;
+      align-items: center; justify-content: space-between;
+    }
+    .nav { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav button {
+      background: transparent; border: 1px solid transparent;
+      padding: 8px 14px; border-radius: 10px; cursor: pointer;
+      color: var(--muted); font-weight: 600; font-size: 14px;
+    }
+    .nav button.active {
+      background: var(--surface2); border-color: var(--border); color: var(--text);
+    }
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 14px; flex-wrap: wrap;
+    }
+    .card-title { font-size: 16px; font-weight: 700; }
+    .metric-val { font-size: 26px; font-weight: 800; margin: 6px 0 4px; }
+    .bar {
+      height: 6px; border-radius: 999px; background: var(--border); overflow: hidden;
+      margin: 8px 0;
+    }
+    .bar > div { height: 100%; border-radius: 999px; transition: width 0.3s ease; }
+
+    /* Buttons & Inputs */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border: 1px solid var(--border); background: var(--surface2);
+      padding: 8px 14px; border-radius: 10px; cursor: pointer;
+      font-size: 13px; font-weight: 600; transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--emerald); border-color: var(--emerald); color: #04261b; }
+    .btn-cyan { background: var(--cyan); border-color: var(--cyan); color: #082f49; }
+    .btn-danger { background: rgba(239, 68, 68, 0.14); border-color: var(--red); color: #fca5a5; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    .field label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .input, select, textarea {
+      width: 100%;
+      background: var(--term);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      outline: none;
+    }
+    .input:focus, select:focus, textarea:focus { border-color: var(--cyan); }
+    .checkbox-row {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 13px; color: var(--text); margin-bottom: 10px; cursor: pointer;
+    }
+    .checkbox-row input { width: 16px; height: 16px; accent-color: var(--emerald); }
+
+    /* Badges & Alerts */
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      border: 1px solid transparent;
+    }
+    .badge-green { background: rgba(16,185,129,0.14); color: var(--emerald); border-color: rgba(16,185,129,0.35); }
+    .badge-cyan { background: rgba(56,189,248,0.14); color: var(--cyan); border-color: rgba(56,189,248,0.35); }
+    .badge-amber { background: rgba(245,158,11,0.14); color: var(--amber); border-color: rgba(245,158,11,0.35); }
+    .badge-muted { background: rgba(147,164,189,0.14); color: var(--muted); border-color: rgba(147,164,189,0.3); }
+
+    .alert-warn {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 13px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+
+    /* Sites List */
+    .site-item {
+      border: 1px solid var(--border);
+      background: var(--term);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .site-list { display: flex; flex-direction: column; gap: 10px; }
+    .site-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    /* Terminal */
+    .terminal {
+      background: var(--term);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      height: 280px;
+      overflow-y: auto;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+    .log-ACCESS { color: var(--emerald); }
+    .log-TUNNEL { color: var(--cyan); }
+    .log-WARN { color: var(--amber); }
+    .log-ERROR { color: #f87171; }
+    .log-INFO { color: var(--muted); }
+
+    /* File Table */
+    .file-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 9px 12px; border-bottom: 1px solid var(--border);
+    }
+    .file-row:last-child { border-bottom: none; }
+    .file-name { cursor: pointer; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+    .file-name:hover { color: var(--cyan); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 50;
+      background: rgba(0, 0, 0, 0.72);
+      display: grid; place-items: center; padding: 16px;
+    }
+    .modal {
+      width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 22px;
+    }
+    .modal-lg { max-width: 860px; }
+    .modal-footer {
+      display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; z-index: 100;
+      background: var(--surface2); border: 1px solid var(--cyan);
+      color: var(--text); padding: 12px 16px; border-radius: 12px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.5); font-size: 13px; max-width: 360px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div id="authScreen" class="auth-wrap">
+  <div class="auth-card">
+    <div class="brand" style="margin-bottom:8px;">
+      <span class="brand-dot"></span> PocketVPS Panel
+    </div>
+    <p class="muted" style="margin-bottom:20px;">
+      Self-Hosted Multi-Site Web Hosting Panel berbasis Rust di perangkat Android.
+    </p>
+    <form id="loginForm">
+      <div class="field">
+        <label>Password Panel</label>
+        <input id="loginPassword" class="input" type="password" placeholder="Masukkan password panel" required />
+      </div>
+      <div id="loginError" style="color:#f87171;font-size:13px;margin-bottom:10px;" class="hidden"></div>
+      <button type="submit" class="btn btn-primary" style="width:100%;padding:11px;">Masuk ke Panel</button>
+    </form>
+    <p class="muted" style="margin-top:14px;font-size:12px;">
+      Password bawaan awal: <code class="mono" style="color:var(--cyan);">pocketvps</code> (segera ubah di menu Settings).
+    </p>
+  </div>
+</div>
+
+<!-- MAIN PANEL -->
+<div id="appScreen" class="hidden">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot"></span> PocketVPS
+      <span id="versionBadge" class="badge badge-muted mono">v2</span>
+    </div>
+    <nav class="nav">
+      <button class="active" data-tab="overview" onclick="switchTab('overview')">Overview</button>
+      <button data-tab="sites" onclick="switchTab('sites')">Websites &amp; Domains</button>
+      <button data-tab="settings" onclick="switchTab('settings')">Settings</button>
+      <button onclick="logout()" style="color:#fca5a5;">Logout</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div id="defaultPwBanner" class="alert-warn hidden">
+      <span><strong>Keamanan:</strong> Anda masih memakai password bawaan (<code>pocketvps</code>). Ubah password sebelum mengekspos panel via Cloudflare Tunnel.</span>
+      <button class="btn btn-sm" onclick="switchTab('settings')">Ganti Password</button>
+    </div>
+
+    <!-- TAB: OVERVIEW -->
+    <section id="tab-overview" style="display:flex;flex-direction:column;gap:16px;">
+      <div class="grid">
+        <div class="card">
+          <div class="muted">Beban CPU</div>
+          <div id="mCpu" class="metric-val" style="color:var(--cyan);">--%</div>
+          <div class="bar"><div id="mCpuBar" style="width:0%;background:var(--cyan);"></div></div>
+          <div class="muted">Rust sysinfo</div>
+        </div>
+        <div class="card">
+          <div class="muted">Memori RAM</div>
+          <div id="mRam" class="metric-val" style="color:var(--emerald);">--%</div>
+          <div class="bar"><div id="mRamBar" style="width:0%;background:var(--emerald);"></div></div>
+          <div id="mRamSub" class="muted">-- / -- MB</div>
+        </div>
+        <div class="card">
+          <div class="muted">Website Aktif</div>
+          <div id="mSites" class="metric-val">-- / --</div>
+          <div class="muted">Virtual Host Router (:8080)</div>
+        </div>
+        <div class="card">
+          <div class="muted">Uptime Server</div>
+          <div id="mUptime" class="metric-val mono">--:--:--</div>
+          <div id="mPorts" class="muted">Web :8080 • Panel :9090</div>
+        </div>
+      </div>
+
+      <!-- Cloudflare Tunnel Card -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Cloudflare Tunnel (Custom Domain &amp; HTTPS Publik)</div>
+            <div id="tunnelSub" class="muted">Memeriksa status tunnel...</div>
+          </div>
+          <span id="tunnelBadge" class="badge badge-muted">NONAKTIF</span>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <input id="tunnelTokenInput" class="input" type="password" placeholder="Tempel Cloudflare Tunnel Token (eyJ...)" style="flex:1;min-width:240px;" />
+          <button id="btnStartTunnel" class="btn btn-cyan" onclick="startTunnel()">Jalankan Tunnel</button>
+          <button id="btnStopTunnel" class="btn btn-danger hidden" onclick="stopTunnel()">Hentikan Tunnel</button>
+        </div>
+        <p class="muted" style="margin-top:10px;font-size:12px;">
+          Tips Multi-Domain: Di Cloudflare Zero Trust, arahkan semua custom domain website Anda ke <code class="mono" style="color:var(--cyan);">http://localhost:8080</code>. Untuk mengakses Panel ini dari jarak jauh, arahkan subdomain panel (mis. <code class="mono">panel.domainanda.com</code>) ke <code class="mono" style="color:var(--cyan);">http://localhost:9090</code>.
+        </p>
+      </div>
+
+      <!-- Live Console -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Live Console (WebSocket)</div>
+          <button class="btn btn-sm" onclick="clearConsole()">Bersihkan Log</button>
+        </div>
+        <div id="consoleBox" class="terminal mono"></div>
+      </div>
+    </section>
+
+    <!-- TAB: SITES -->
+    <section id="tab-sites" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Daftar Website &amp; Virtual Host</div>
+            <div class="muted">Kelola banyak domain statis (HTML/React/Vue/Vite/Astro) atau Reverse Proxy lokal di 1 HP.</div>
+          </div>
+          <button class="btn btn-primary" onclick="openSiteModal()">+ Tambah Website</button>
+        </div>
+        <div id="sitesList" class="site-list"></div>
+      </div>
+
+      <!-- File Manager Panel (muncul saat memilih Files pada salah satu site) -->
+      <div id="fileManagerCard" class="card hidden">
+        <div class="card-header">
+          <div>
+            <div id="fmTitle" class="card-title">File Manager</div>
+            <div id="fmPath" class="muted mono">/</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-sm" onclick="fmGoUp()">.. Naik Folder</button>
+            <button class="btn btn-sm btn-cyan" onclick="openNewFileModal()">+ File Baru</button>
+            <button class="btn btn-sm btn-primary" onclick="openZipModal(currentFmSite)">Deploy ZIP</button>
+            <button class="btn btn-sm" onclick="closeFileManager()">Tutup</button>
+          </div>
+        </div>
+        <div id="fmList" style="border:1px solid var(--border);border-radius:10px;background:var(--term);"></div>
+      </div>
+    </section>
+
+    <!-- TAB: SETTINGS -->
+    <section id="tab-settings" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
+      <div class="card" style="max-width:520px;">
+        <div class="card-title" style="margin-bottom:6px;">Ubah Password Web Panel</div>
+        <p class="muted" style="margin-bottom:16px;">Lindungi akses manajemen domain, upload ZIP, dan file editor dengan password kuat.</p>
+        <form id="changePwForm">
+          <div class="field">
+            <label>Password Saat Ini</label>
+            <input id="curPw" class="input" type="password" required />
+          </div>
+          <div class="field">
+            <label>Password Baru (min. 6 karakter)</label>
+            <input id="newPw" class="input" type="password" minlength="6" required />
+          </div>
+          <div class="field">
+            <label>Konfirmasi Password Baru</label>
+            <input id="confirmPw" class="input" type="password" minlength="6" required />
+          </div>
+          <button type="submit" class="btn btn-primary">Simpan Password Baru</button>
+        </form>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- MODAL: ADD / EDIT SITE -->
+<div id="siteModal" class="modal-backdrop hidden">
+  <div class="modal">
+    <div class="card-title" id="siteModalTitle" style="margin-bottom:14px;">Tambah Website Baru</div>
+    <form id="siteForm">
+      <input type="hidden" id="editSiteId" />
+      <div class="field">
+        <label>Nama Website</label>
+        <input id="siteName" class="input" placeholder="Mis. Portfolio Pribadi" required />
+      </div>
+      <div class="field">
+        <label>Custom Domain / Subdomain</label>
+        <input id="siteDomain" class="input mono" placeholder="Mis. portfolio.domainanda.com (atau *.domainanda.com)" required />
+      </div>
+      <div class="field">
+        <label>Tipe Hosting</label>
+        <select id="siteType" onchange="toggleSiteTypeFields()">
+          <option value="static">Static / SPA (HTML, CSS, JS, React, Vue, Vite, Astro)</option>
+          <option value="proxy">Reverse Proxy (Backend lokal, mis. PocketBase / Go / Node)</option>
+        </select>
+      </div>
+      <div id="staticFields">
+        <label class="checkbox-row">
+          <input id="siteSpaMode" type="checkbox" checked />
+          <span>Aktifkan SPA Mode (fallback route ke <code class="mono">index.html</code>)</span>
+        </label>
+      </div>
+      <div id="proxyFields" class="hidden">
+        <div class="field">
+          <label>Target URL Backend Lokal</label>
+          <input id="siteProxyTarget" class="input mono" placeholder="http://127.0.0.1:8090" />
+        </div>
+      </div>
+      <label class="checkbox-row">
+        <input id="siteIsDefault" type="checkbox" />
+        <span>Jadikan Website Default (tampil jika diakses lewat IP LAN)</span>
+      </label>
+      <label class="checkbox-row" id="siteEnabledRow">
+        <input id="siteEnabled" type="checkbox" checked />
+        <span>Website Aktif</span>
+      </label>
+      <div class="muted" style="font-size:12px;background:var(--term);padding:10px;border-radius:10px;border:1px solid var(--border);">
+        <strong>Cloudflare Zero Trust:</strong> Tambahkan domain ini di <em>Public Hostname</em> dengan Service <code class="mono" style="color:var(--cyan);">HTTP → localhost:8080</code>.
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" onclick="closeModal('siteModal')">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Website</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: DEPLOY ZIP -->
+<div id="zipModal" class="modal-backdrop hidden">
+  <div class="modal">
+    <div class="card-title" style="margin-bottom:6px;">Deploy Website via ZIP</div>
+    <p id="zipTargetLabel" class="muted" style="margin-bottom:14px;"></p>
+    <form id="zipForm">
+      <div class="field">
+        <label>Pilih File Archive (.zip, maks. 100 MB)</label>
+        <input id="zipFileInput" class="input" type="file" accept=".zip,application/zip" required />
+      </div>
+      <label class="checkbox-row">
+        <input id="zipClean" type="checkbox" checked />
+        <span>Bersihkan file lama sebelum mengekstrak ZIP baru</span>
+      </label>
+      <label class="checkbox-row">
+        <input id="zipUnwrap" type="checkbox" checked />
+        <span>Auto-unwrap jika isi ZIP dibungkus 1 folder tunggal (mis. <code class="mono">dist/</code>)</span>
+      </label>
+      <div class="modal-footer">
+        <button type="button" class="btn" onclick="closeModal('zipModal')">Batal</button>
+        <button id="btnZipSubmit" type="submit" class="btn btn-primary">Upload &amp; Extract</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: CODE EDITOR -->
+<div id="editorModal" class="modal-backdrop hidden">
+  <div class="modal modal-lg">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Code Editor</div>
+        <div id="editorPathLabel" class="muted mono"></div>
+      </div>
+      <button class="btn btn-sm" onclick="closeModal('editorModal')">Tutup</button>
+    </div>
+    <div class="field" id="editorNewPathWrap">
+      <label>Path File (relatif dari root website, mis. <code class="mono">index.html</code> atau <code class="mono">css/style.css</code>)</label>
+      <input id="editorPathInput" class="input mono" placeholder="index.html" />
+    </div>
+    <textarea id="editorContent" class="mono" rows="18" spellcheck="false" style="line-height:1.5;font-size:13px;"></textarea>
+    <div class="modal-footer">
+      <button type="button" class="btn" onclick="closeModal('editorModal')">Batal</button>
+      <button type="button" class="btn btn-primary" onclick="saveEditorFile()">Simpan File</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+  const TOKEN_KEY = 'pocketvps_token';
+  let authToken = localStorage.getItem(TOKEN_KEY) || '';
+  let sitesCache = [];
+  let statusTimer = null;
+  let ws = null;
+  let currentFmSite = null;
+  let currentFmPath = '';
+  let zipDeploySite = null;
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3800);
+  }
+
+  async function apiFetch(url, opts = {}) {
+    const headers = Object.assign({}, opts.headers || {});
+    if (authToken) headers['Authorization'] = 'Bearer ' + authToken;
+    const res = await fetch(url, { ...opts, headers });
+    if (res.status === 401 && url !== '/api/auth/login') {
+      logout();
+      throw new Error('Sesi berakhir, silakan login ulang.');
+    }
+    return res;
+  }
+
+  function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+  function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+  function switchTab(tab) {
+    document.querySelectorAll('.nav button[data-tab]').forEach(b => {
+      b.classList.toggle('active', b.dataset.tab === tab);
+    });
+    ['overview', 'sites', 'settings'].forEach(t => {
+      document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+    });
+    if (tab === 'sites') loadSites();
+  }
+
+  // --- AUTH ---
+  document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errEl = document.getElementById('loginError');
+    errEl.classList.add('hidden');
+    const password = document.getElementById('loginPassword').value;
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        errEl.textContent = data.message || 'Login gagal.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      authToken = data.token;
+      localStorage.setItem(TOKEN_KEY, authToken);
+      document.getElementById('loginPassword').value = '';
+      enterApp();
+    } catch (err) {
+      errEl.textContent = 'Gagal terhubung ke server: ' + err.message;
+      errEl.classList.remove('hidden');
+    }
+  });
+
+  function logout() {
+    authToken = '';
+    localStorage.removeItem(TOKEN_KEY);
+    clearInterval(statusTimer);
+    if (ws) { ws.close(); ws = null; }
+    document.getElementById('appScreen').classList.add('hidden');
+    document.getElementById('authScreen').classList.remove('hidden');
+  }
+
+  async function enterApp() {
+    try {
+      const res = await apiFetch('/api/status');
+      if (!res.ok) throw new Error('Unauthorized');
+      const status = await res.json();
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('appScreen').classList.remove('hidden');
+      renderStatus(status);
+      loadSites();
+      connectWs();
+      clearInterval(statusTimer);
+      statusTimer = setInterval(pollStatus, 2500);
+    } catch {
+      logout();
+    }
+  }
+
+  // --- STATUS & WEBSOCKET ---
+  async function pollStatus() {
+    try {
+      const res = await apiFetch('/api/status');
+      if (res.ok) renderStatus(await res.json());
+    } catch {}
+  }
+
+  function formatUptime(sec) {
+    const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+    const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+    const s = String(sec % 60).padStart(2, '0');
+    return `${h}:${m}:${s}`;
+  }
+
+  function renderStatus(s) {
+    document.getElementById('versionBadge').textContent = 'v' + (s.version || '2');
+    document.getElementById('mCpu').textContent = s.cpu_usage_percent.toFixed(1) + '%';
+    document.getElementById('mCpuBar').style.width = Math.min(100, s.cpu_usage_percent) + '%';
+    document.getElementById('mRam').textContent = s.ram_usage_percent.toFixed(0) + '%';
+    document.getElementById('mRamBar').style.width = Math.min(100, s.ram_usage_percent) + '%';
+    document.getElementById('mRamSub').textContent = `${s.ram_used_mb} / ${s.ram_total_mb} MB`;
+    document.getElementById('mSites').textContent = `${s.active_sites} / ${s.total_sites}`;
+    document.getElementById('mUptime').textContent = formatUptime(s.uptime_seconds);
+    document.getElementById('mPorts').textContent = `Web :${s.web_port} • Panel :${s.api_port}`;
+
+    document.getElementById('defaultPwBanner').classList.toggle('hidden', !s.using_default_password);
+
+    const badge = document.getElementById('tunnelBadge');
+    const sub = document.getElementById('tunnelSub');
+    const btnStart = document.getElementById('btnStartTunnel');
+    const btnStop = document.getElementById('btnStopTunnel');
+    if (s.tunnel_running) {
+      badge.className = 'badge badge-green';
+      badge.textContent = 'TERHUBUNG';
+      sub.textContent = `Cloudflare Tunnel aktif (PID ${s.tunnel_pid || '-'})`;
+      btnStart.classList.add('hidden');
+      btnStop.classList.remove('hidden');
+    } else {
+      badge.className = 'badge badge-muted';
+      badge.textContent = 'NONAKTIF';
+      sub.textContent = s.cloudflared_available
+        ? 'Siap dihubungkan dengan Token Cloudflare Zero Trust.'
+        : 'Binary libcloudflared.so belum terpasang di jniLibs/arm64-v8a/.';
+      btnStart.classList.remove('hidden');
+      btnStop.classList.add('hidden');
+    }
+  }
+
+  function connectWs() {
+    if (ws) ws.close();
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    ws = new WebSocket(`${proto}//${location.host}/api/logs?token=${encodeURIComponent(authToken)}`);
+    ws.onmessage = (ev) => {
+      try {
+        const log = JSON.parse(ev.data);
+        appendLog(log);
+      } catch {}
+    };
+    ws.onclose = () => {
+      if (authToken) setTimeout(connectWs, 3000);
+    };
+  }
+
+  function appendLog(entry) {
+    const box = document.getElementById('consoleBox');
+    const div = document.createElement('div');
+    div.className = 'log-' + (entry.level || 'INFO');
+    div.textContent = `[${entry.timestamp}] [${entry.level}] ${entry.message}`;
+    box.appendChild(div);
+    while (box.childNodes.length > 250) box.removeChild(box.firstChild);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function clearConsole() { document.getElementById('consoleBox').innerHTML = ''; }
+
+  // --- TUNNEL ---
+  async function startTunnel() {
+    const token = document.getElementById('tunnelTokenInput').value.trim();
+    if (!token) return showToast('Masukkan Cloudflare Tunnel Token terlebih dahulu.');
+    const res = await apiFetch('/api/tunnel/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token }),
+    });
+    const data = await res.json();
+    showToast(data.message || 'Done');
+    pollStatus();
+  }
+
+  async function stopTunnel() {
+    const res = await apiFetch('/api/tunnel/stop', { method: 'POST' });
+    const data = await res.json();
+    showToast(data.message || 'Tunnel dihentikan');
+    pollStatus();
+  }
+
+  // --- SITES CRUD ---
+  async function loadSites() {
+    const res = await apiFetch('/api/sites');
+    if (!res.ok) return;
+    sitesCache = await res.json();
+    renderSites();
+  }
+
+  function renderSites() {
+    const wrap = document.getElementById('sitesList');
+    wrap.innerHTML = '';
+    if (!sitesCache.length) {
+      wrap.innerHTML = '<div class="muted">Belum ada website terdaftar.</div>';
+      return;
+    }
+    for (const s of sitesCache) {
+      const item = document.createElement('div');
+      item.className = 'site-item';
+      const typeBadge = s.site_type === 'proxy'
+        ? `<span class="badge badge-amber">PROXY → ${escapeHtml(s.proxy_target || '')}</span>`
+        : `<span class="badge badge-cyan">${s.spa_mode ? 'STATIC / SPA' : 'STATIC'}</span>`;
+      const statusBadge = s.enabled
+        ? '<span class="badge badge-green">AKTIF</span>'
+        : '<span class="badge badge-muted">NONAKTIF</span>';
+      const defaultBadge = s.is_default ? '<span class="badge badge-muted">DEFAULT</span>' : '';
+
+      item.innerHTML = `
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px;">
+            <strong>${escapeHtml(s.name)}</strong>
+            ${statusBadge} ${typeBadge} ${defaultBadge}
+          </div>
+          <div class="mono" style="color:var(--cyan);font-size:13px;">${escapeHtml(s.domain)}</div>
+        </div>
+        <div class="site-actions">
+          ${s.site_type === 'static' ? `
+            <button class="btn btn-sm btn-primary" onclick="openZipModal('${s.id}')">Deploy ZIP</button>
+            <button class="btn btn-sm btn-cyan" onclick="openFileManager('${s.id}')">Files &amp; Editor</button>
+          ` : ''}
+          <button class="btn btn-sm" onclick="openSiteModal('${s.id}')">Edit</button>
+          ${s.id !== 'default' ? `<button class="btn btn-sm btn-danger" onclick="deleteSite('${s.id}')">Hapus</button>` : ''}
+        </div>
+      `;
+      wrap.appendChild(item);
+    }
+  }
+
+  function toggleSiteTypeFields() {
+    const t = document.getElementById('siteType').value;
+    document.getElementById('staticFields').classList.toggle('hidden', t !== 'static');
+    document.getElementById('proxyFields').classList.toggle('hidden', t !== 'proxy');
+  }
+
+  function openSiteModal(siteId = null) {
+    const s = siteId ? sitesCache.find(x => x.id === siteId) : null;
+    document.getElementById('siteModalTitle').textContent = s ? 'Edit Website' : 'Tambah Website Baru';
+    document.getElementById('editSiteId').value = s ? s.id : '';
+    document.getElementById('siteName').value = s ? s.name : '';
+    document.getElementById('siteDomain').value = s ? s.domain : '';
+    document.getElementById('siteType').value = s ? s.site_type : 'static';
+    document.getElementById('siteSpaMode').checked = s ? !!s.spa_mode : true;
+    document.getElementById('siteProxyTarget').value = s ? (s.proxy_target || '') : '';
+    document.getElementById('siteIsDefault').checked = s ? !!s.is_default : false;
+    document.getElementById('siteEnabled').checked = s ? !!s.enabled : true;
+    document.getElementById('siteEnabledRow').classList.toggle('hidden', !s);
+    toggleSiteTypeFields();
+    openModal('siteModal');
+  }
+
+  document.getElementById('siteForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = document.getElementById('editSiteId').value;
+    const payload = {
+      name: document.getElementById('siteName').value.trim(),
+      domain: document.getElementById('siteDomain').value.trim(),
+      site_type: document.getElementById('siteType').value,
+      spa_mode: document.getElementById('siteSpaMode').checked,
+      proxy_target: document.getElementById('siteProxyTarget').value.trim() || null,
+      is_default: document.getElementById('siteIsDefault').checked,
+      enabled: document.getElementById('siteEnabled').checked,
+    };
+
+    const res = await apiFetch(id ? `/api/sites/${id}` : '/api/sites', {
+      method: id ? 'PUT' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    showToast(data.message || (res.ok ? 'Tersimpan' : 'Gagal'));
+    if (res.ok) {
+      closeModal('siteModal');
+      loadSites();
+      pollStatus();
+    }
+  });
+
+  async function deleteSite(id) {
+    const s = sitesCache.find(x => x.id === id);
+    if (!confirm(`Hapus website "${s?.name || id}" beserta seluruh filenya?`)) return;
+    const res = await apiFetch(`/api/sites/${id}`, { method: 'DELETE' });
+    const data = await res.json();
+    showToast(data.message || 'Dihapus');
+    if (currentFmSite === id) closeFileManager();
+    loadSites();
+    pollStatus();
+  }
+
+  // --- ZIP DEPLOY ---
+  function openZipModal(siteId) {
+    const s = sitesCache.find(x => x.id === siteId);
+    if (!s) return;
+    zipDeploySite = siteId;
+    document.getElementById('zipTargetLabel').innerHTML =
+      `Target: <strong>${escapeHtml(s.name)}</strong> (<code class="mono" style="color:var(--cyan);">${escapeHtml(s.domain)}</code>)`;
+    document.getElementById('zipFileInput').value = '';
+    openModal('zipModal');
+  }
+
+  document.getElementById('zipForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fileInput = document.getElementById('zipFileInput');
+    if (!fileInput.files.length || !zipDeploySite) return;
+    const btn = document.getElementById('btnZipSubmit');
+    btn.disabled = true;
+    btn.textContent = 'Mengunggah & Mengekstrak...';
+    try {
+      const fd = new FormData();
+      fd.append('file', fileInput.files[0]);
+      fd.append('clean', document.getElementById('zipClean').checked ? 'true' : 'false');
+      fd.append('unwrap', document.getElementById('zipUnwrap').checked ? 'true' : 'false');
+      const res = await apiFetch(`/api/sites/${zipDeploySite}/upload-zip`, {
+        method: 'POST',
+        body: fd,
+      });
+      const data = await res.json();
+      showToast(data.message || 'Deploy selesai');
+      if (res.ok) {
+        closeModal('zipModal');
+        if (currentFmSite === zipDeploySite) loadFileManager(currentFmPath);
+      }
+    } catch (err) {
+      showToast('Gagal deploy ZIP: ' + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Upload & Extract';
+    }
+  });
+
+  // --- FILE MANAGER & EDITOR ---
+  function openFileManager(siteId) {
+    const s = sitesCache.find(x => x.id === siteId);
+    if (!s) return;
+    currentFmSite = siteId;
+    currentFmPath = '';
+    document.getElementById('fmTitle').textContent = `File Manager — ${s.name} (${s.domain})`;
+    document.getElementById('fileManagerCard').classList.remove('hidden');
+    loadFileManager('');
+  }
+
+  function closeFileManager() {
+    currentFmSite = null;
+    document.getElementById('fileManagerCard').classList.add('hidden');
+  }
+
+  function fmGoUp() {
+    if (!currentFmPath) return;
+    const parts = currentFmPath.split('/').filter(Boolean);
+    parts.pop();
+    loadFileManager(parts.join('/'));
+  }
+
+  async function loadFileManager(relPath) {
+    currentFmPath = relPath;
+    document.getElementById('fmPath').textContent = '/' + relPath;
+    const res = await apiFetch(`/api/sites/${currentFmSite}/files?path=${encodeURIComponent(relPath)}`);
+    const box = document.getElementById('fmList');
+    if (!res.ok) {
+      box.innerHTML = '<div style="padding:14px;" class="muted">Gagal memuat file.</div>';
+      return;
+    }
+    const data = await res.json();
+    if (!data.entries.length) {
+      box.innerHTML = '<div style="padding:14px;" class="muted">Direktori kosong. Upload ZIP atau buat file baru.</div>';
+      return;
+    }
+    box.innerHTML = '';
+    for (const f of data.entries) {
+      const row = document.createElement('div');
+      row.className = 'file-row';
+      const icon = f.is_dir ? '📁' : '📄';
+      const sizeStr = f.is_dir ? 'Folder' : formatBytes(f.size);
+      row.innerHTML = `
+        <div class="file-name mono" style="font-size:13px;">${icon} ${escapeHtml(f.name)}</div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="muted" style="font-size:12px;">${sizeStr}</span>
+          ${!f.is_dir ? `<button class="btn btn-sm" data-edit>Edit</button>` : ''}
+          <button class="btn btn-sm btn-danger" data-del>Hapus</button>
+        </div>
+      `;
+      row.querySelector('.file-name').onclick = () => {
+        if (f.is_dir) loadFileManager(f.path);
+        else openEditFile(f.path);
+      };
+      const editBtn = row.querySelector('[data-edit]');
+      if (editBtn) editBtn.onclick = () => openEditFile(f.path);
+      row.querySelector('[data-del]').onclick = () => deleteFileEntry(f.path);
+      box.appendChild(row);
+    }
+  }
+
+  async function openEditFile(path) {
+    const res = await apiFetch(`/api/sites/${currentFmSite}/file?path=${encodeURIComponent(path)}`);
+    const data = await res.json();
+    if (!res.ok) return showToast(data.message || 'File tidak bisa dibuka di editor.');
+    document.getElementById('editorPathLabel').textContent = path;
+    document.getElementById('editorPathInput').value = path;
+    document.getElementById('editorNewPathWrap').classList.add('hidden');
+    document.getElementById('editorContent').value = data.content;
+    openModal('editorModal');
+  }
+
+  function openNewFileModal() {
+    const prefix = currentFmPath ? currentFmPath + '/' : '';
+    document.getElementById('editorPathLabel').textContent = 'File Baru';
+    document.getElementById('editorPathInput').value = prefix + 'index.html';
+    document.getElementById('editorNewPathWrap').classList.remove('hidden');
+    document.getElementById('editorContent').value = '';
+    openModal('editorModal');
+  }
+
+  async function saveEditorFile() {
+    const path = document.getElementById('editorPathInput').value.trim();
+    const content = document.getElementById('editorContent').value;
+    if (!path) return showToast('Nama file wajib diisi.');
+    const res = await apiFetch(`/api/sites/${currentFmSite}/file`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path, content }),
+    });
+    const data = await res.json();
+    showToast(data.message || 'Disimpan');
+    if (res.ok) {
+      closeModal('editorModal');
+      loadFileManager(currentFmPath);
+    }
+  }
+
+  async function deleteFileEntry(path) {
+    if (!confirm(`Hapus "${path}"?`)) return;
+    const res = await apiFetch(`/api/sites/${currentFmSite}/file?path=${encodeURIComponent(path)}`, {
+      method: 'DELETE',
+    });
+    const data = await res.json();
+    showToast(data.message || 'Dihapus');
+    loadFileManager(currentFmPath);
+  }
+
+  // --- CHANGE PASSWORD ---
+  document.getElementById('changePwForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const cur = document.getElementById('curPw').value;
+    const nw = document.getElementById('newPw').value;
+    const cf = document.getElementById('confirmPw').value;
+    if (nw !== cf) return showToast('Konfirmasi password baru tidak cocok.');
+    const res = await apiFetch('/api/auth/change-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ current_password: cur, new_password: nw }),
+    });
+    const data = await res.json();
+    showToast(data.message || 'Selesai');
+    if (res.ok) {
+      document.getElementById('changePwForm').reset();
+      pollStatus();
+    }
+  });
+
+  function formatBytes(b) {
+    if (b < 1024) return b + ' B';
+    if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB';
+    return (b / (1024 * 1024)).toFixed(2) + ' MB';
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // Auto-enter jika token tersimpan
+  if (authToken) enterApp();
+</script>
+</body>
+</html>
